@@ -1,0 +1,1 @@
+Invalid project directory provided, no such directory: D:\Raisa\sistem-retail\lint

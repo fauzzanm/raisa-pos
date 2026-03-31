@@ -1,0 +1,105 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  CASHIER
+  INVENTORY
+}
+
+enum MovementType {
+  IN
+  OUT
+  ADJUSTMENT
+}
+
+model User {
+  id           Int           @id @default(autoincrement())
+  name         String
+  username     String        @unique
+  password     String
+  role         Role          @default(CASHIER)
+  createdAt    DateTime      @default(now())
+  
+  transactions Transaction[]
+  holdCarts    HoldCart[]
+  stockMovements StockMovement[]
+}
+
+model Category {
+  id        Int       @id @default(autoincrement())
+  name      String
+  products  Product[]
+  createdAt DateTime  @default(now())
+}
+
+model Product {
+  id                 Int                 @id @default(autoincrement())
+  sku                String?             @unique
+  name               String
+  price              Int
+  stock              Int
+  categoryId         Int
+  category           Category            @relation(fields: [categoryId], references: [id])
+  createdAt          DateTime            @default(now())
+  transactionDetails TransactionDetail[]
+  stockMovements     StockMovement[]
+}
+
+model HoldCart {
+  id           Int      @id @default(autoincrement())
+  cashierId    Int
+  customerName String?
+  cartData     String   @db.Text 
+  createdAt    DateTime @default(now())
+
+  cashier      User     @relation(fields: [cashierId], references: [id])
+}
+
+model Transaction {
+  id             Int                 @id @default(autoincrement())
+  customerName   String?
+  salesName      String?
+  totalAmount    Int
+  taxAmount      Int                 @default(0)
+  discountAmount Int                 @default(0)
+  method         String              @default("CASH")
+  cashierId      Int
+  cashier        User                @relation(fields: [cashierId], references: [id])
+  createdAt      DateTime            @default(now())
+  details        TransactionDetail[]
+}
+
+model TransactionDetail {
+  id            Int         @id @default(autoincrement())
+  transactionId Int
+  transaction   Transaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  productId     Int
+  product       Product     @relation(fields: [productId], references: [id])
+  quantity      Int
+  subtotal      Int
+}
+
+model StockMovement {
+  id        Int          @id @default(autoincrement())
+  productId Int
+  product   Product      @relation(fields: [productId], references: [id])
+  userId    Int
+  user      User         @relation(fields: [userId], references: [id])
+  type      MovementType
+  quantity  Int          // Positive for IN, Negative for OUT/ADJUSTMENT
+  notes     String?      // e.g "Restock from Supplier A", "Damaged goods"
+  createdAt DateTime     @default(now())
+}
